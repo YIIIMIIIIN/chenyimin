@@ -1,0 +1,947 @@
+---
+// src/components/ProjectDetail.astro
+// 设计 / 艺术详情页共享组件
+// 用法：<ProjectDetail project={project} category="design" />
+import Lightbox from "./Lightbox.astro";
+
+export interface Props {
+  project: any;
+  category: "design" | "artwork";
+}
+
+const { project, category } = Astro.props;
+
+const descriptionLines: string[] = Array.isArray(project.description)
+  ? project.description
+  : project.description
+    ? [project.description]
+    : [];
+
+const isVideo = project.heroVideo && project.heroVideo.trim() !== "";
+const heroSrc = isVideo ? project.heroVideo : project.heroImage;
+const heroPoster = project.heroPoster || "";
+---
+
+{
+  project ? (
+    <main
+      style="flex:1; width:100%; max-width:1920px; margin:0 auto; padding:0; box-sizing:border-box;"
+      data-category={category}
+      id="detailRoot"
+    >
+      <div class="detail-container" id="detailContainer">
+        <aside class="detail-sidebar" id="detailSidebar">
+          <div class="detail-sticky" id="detailSticky">
+            <div class="detail-header">
+              <h1 class="detail-title">{project.title}</h1>
+              {project.subtitle && (
+                <p class="detail-subtitle">{project.subtitle}</p>
+              )}
+            </div>
+
+            {descriptionLines.length > 0 && (
+              <div class="detail-description">
+                {descriptionLines.map((text: string) => (
+                  <p>{text}</p>
+                ))}
+              </div>
+            )}
+          </div>
+        </aside>
+
+        <div class="detail-content">
+          {heroSrc && (
+            <div class="hero-wrapper" id="heroWrapper">
+              {isVideo ? (
+                <div class="video-wrapper" id="videoWrapper">
+                  <video
+                    id="heroVideo"
+                    src={heroSrc}
+                    poster={heroPoster}
+                    playsinline
+                    preload="metadata"
+                    style="width: 100%; height: auto; display: block;"
+                  >
+                    您的浏览器不支持视频播放
+                  </video>
+
+                  <button
+                    class="video-play-btn"
+                    id="videoPlayBtn"
+                    type="button"
+                  >
+                    <svg viewBox="0 0 24 24" width="48" height="48" fill="white">
+                      <polygon points="5,3 19,12 5,21" />
+                    </svg>
+                  </button>
+
+                  <div class="video-controls" id="videoControls">
+                    <button
+                      class="video-control-btn"
+                      id="videoPauseBtn"
+                      type="button"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                        fill="white"
+                      >
+                        <rect x="6" y="4" width="4" height="16" />
+                        <rect x="14" y="4" width="4" height="16" />
+                      </svg>
+                    </button>
+
+                    <div class="video-progress-wrap">
+                      <input
+                        type="range"
+                        class="video-progress"
+                        id="videoProgress"
+                        min="0"
+                        max="100"
+                        value="0"
+                      />
+                    </div>
+
+                    <span class="video-time" id="videoTime">
+                      0:00 / 0:00
+                    </span>
+
+                    <!-- YouTube 式音量区域：hover 时滑条从按钮左侧展开 -->
+                    <div class="video-volume-hover-area" id="videoVolumeHoverArea">
+                      <div class="video-volume-slider-wrap">
+                        <input
+                          type="range"
+                          class="video-volume"
+                          id="videoVolume"
+                          min="0"
+                          max="1"
+                          step="0.01"
+                          value="1"
+                          aria-label="音量"
+                        />
+                      </div>
+                      <button
+                        class="video-control-btn video-volume-btn"
+                        id="videoVolumeBtn"
+                        type="button"
+                        aria-label="静音"
+                      >
+                        <svg
+                          class="icon-volume-on"
+                          viewBox="0 0 24 24"
+                          width="20"
+                          height="20"
+                          fill="white"
+                        >
+                          <path d="M3 9v6h4l5 5V4L7 9H3z" />
+                          <path d="M16 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" />
+                          <path d="M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                        <svg
+                          class="icon-volume-off"
+                          viewBox="0 0 24 24"
+                          width="20"
+                          height="20"
+                          fill="white"
+                          style="display:none;"
+                        >
+                          <path d="M3 9v6h4l5 5V4L7 9H3z" />
+                          <line x1="16" y1="9" x2="22" y2="15" stroke="white" stroke-width="2" stroke-linecap="round" />
+                          <line x1="22" y1="9" x2="16" y2="15" stroke="white" stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <img src={heroSrc} alt={project.title} loading="lazy" />
+              )}
+            </div>
+          )}
+
+          {project.gallery && project.gallery.length > 0 && (
+            <div id="detailGallery" class="detail-gallery">
+              {project.gallery.map((img: string, index: number) => (
+                <div class="detail-gallery-item" data-index={index}>
+                  <img
+                    src={img}
+                    alt={`${project.title} 细节`}
+                    loading="lazy"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </main>
+  ) : (
+    <main style="flex:1; width:100%; max-width:1920px; margin:0 auto; padding:2rem; text-align:center;">
+      <p style="color: var(--color-text-secondary);">项目未找到</p>
+    </main>
+  )
+}
+
+<Lightbox />
+
+<style is:global>
+  .detail-container {
+    display: flex;
+    gap: 3rem;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    position: relative;
+    align-items: stretch;
+  }
+
+  .detail-sidebar {
+    width: 500px;
+    flex-shrink: 0;
+    padding-top: 0.5rem;
+    align-self: stretch;
+  }
+
+  .detail-sticky {
+    position: sticky;
+    top: 6rem;
+    width: 400px;
+    z-index: 10;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: calc(100vh - 10rem);
+    padding-bottom: 0rem;
+  }
+
+  .detail-header {
+    flex-shrink: 0;
+  }
+
+  .detail-title {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-primary);
+    margin-bottom: 0.5rem;
+    line-height: var(--line-height-normal);
+  }
+
+  .detail-subtitle {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-primary);
+    margin-bottom: 0.75rem;
+    line-height: var(--line-height-normal);
+  }
+
+  .detail-description {
+    margin-top: auto;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .detail-description p {
+    font-size: var(--font-size-base);
+    color: var(--color-text-secondary);
+    line-height: var(--line-height-normal);
+    margin-bottom: 0.5rem;
+    text-align: justify;
+    text-justify: inter-ideograph;
+  }
+
+  .detail-description p:last-child {
+    margin-bottom: 0;
+  }
+
+  .hero-wrapper {
+    width: 100%;
+    min-height: 100px;
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+    overflow: hidden;
+    background: #f5f5f5;
+    flex-shrink: 0;
+  }
+
+  .hero-wrapper img,
+  .hero-wrapper video {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* ============================================================
+     视频样式
+     ============================================================ */
+  .video-wrapper {
+    position: relative;
+    width: 100%;
+    background: #000;
+  }
+
+  .video-wrapper video {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .video-play-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80px;
+    height: 80px;
+    background: rgba(255, 255, 255, 0.3);
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(4px);
+    z-index: 2;
+  }
+
+  .video-play-btn:hover {
+    background: rgba(255, 255, 255, 0.5);
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+
+  .video-play-btn svg {
+    margin-left: 4px;
+  }
+
+  .video-play-btn.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .video-controls {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 3;
+  }
+
+  .video-wrapper:hover .video-controls {
+    opacity: 1;
+  }
+
+  .video-control-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+  }
+
+  .video-control-btn:hover {
+    opacity: 1;
+  }
+
+  .video-control-btn svg {
+    display: block;
+  }
+
+  .video-progress-wrap {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .video-progress {
+    width: 100%;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    transition: height 0.2s;
+    margin: 0;
+    vertical-align: middle;
+  }
+
+  .video-progress::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    cursor: pointer;
+    margin-top: -5px;
+  }
+
+  .video-progress::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    cursor: pointer;
+    border: none;
+  }
+
+  .video-progress::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+  }
+
+  .video-progress::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.3);
+    border: none;
+  }
+
+  .video-progress:hover {
+    height: 6px;
+  }
+
+  .video-time {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.8);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+    min-width: 80px;
+    text-align: right;
+  }
+
+  /* ============================================================
+     YouTube 式音量：hover 区域时滑条从按钮左侧展开
+     ============================================================ */
+  .video-volume-hover-area {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .video-volume-slider-wrap {
+    width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      width 0.2s ease,
+      opacity 0.2s ease,
+      margin-right 0.2s ease;
+    margin-right: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .video-volume-hover-area:hover .video-volume-slider-wrap,
+  .video-volume-slider-wrap.visible {
+    width: 70px;
+    opacity: 1;
+    margin-right: 4px;
+  }
+
+  .video-volume {
+    width: 60px;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .video-volume::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    cursor: pointer;
+    margin-top: -4px;
+  }
+
+  .video-volume::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    cursor: pointer;
+    border: none;
+  }
+
+  .video-volume::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+  }
+
+  .video-volume::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.3);
+    border: none;
+  }
+
+  .video-volume-btn {
+    position: relative;
+  }
+
+  /* ============================================================
+     Gallery
+     ============================================================ */
+  .detail-gallery {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .detail-gallery-item {
+    width: calc(50% - 0.5rem);
+    margin-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    overflow: hidden;
+    background: #f5f5f5;
+    transition: transform 0.2s;
+  }
+
+  /* ============================================================
+   响应式
+   ============================================================ */
+  @media (max-width: 1024px) {
+    .detail-container {
+      flex-direction: column;
+      gap: 1rem;
+      padding: 2rem 1rem 0 1rem;
+      max-width: 100%;
+    }
+
+    .detail-sidebar {
+      width: 100%;
+      padding-top: 0;
+      align-self: auto;
+    }
+
+    .detail-sticky {
+      position: static;
+      width: 100%;
+      display: block;
+      min-height: auto;
+      padding-bottom: 0;
+      justify-content: flex-start;
+    }
+
+    .detail-title {
+      font-size: var(--font-size-md);
+    }
+
+    .detail-content {
+      padding-top: 0;
+    }
+
+    .detail-description {
+      margin-top: 0.25rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .hero-wrapper {
+      margin-top: 0;
+    }
+
+    .detail-gallery-item {
+      width: calc(50% - 0.5rem) !important;
+    }
+  }
+  @media (max-width: 640px) {
+    .detail-container {
+      gap: 1rem;
+      padding: 1rem 0.75rem 0 0.75rem;
+    }
+
+    .detail-title {
+      font-size: var(--font-size-md);
+    }
+
+    .detail-gallery-item {
+      width: calc(50% - 0.5rem) !important;
+      margin-bottom: 0.75rem;
+    }
+
+    .video-play-btn {
+      width: 56px;
+      height: 56px;
+    }
+
+    .video-play-btn svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .video-controls {
+      padding: 0.35rem 0.6rem;
+      gap: 0.5rem;
+    }
+
+    .video-time {
+      font-size: 0.65rem;
+      min-width: 60px;
+    }
+
+    .detail-content {
+      padding-top: 0;
+    }
+
+    .detail-description {
+      margin-top: 0.25rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .hero-wrapper {
+      margin-top: 0;
+    }
+
+    /* 手机端：滑条默认不展开，点按钮时短暂展开 */
+    .video-volume-slider-wrap {
+      width: 0 !important;
+      opacity: 0 !important;
+      margin-right: 0 !important;
+    }
+
+    .video-volume-slider-wrap.visible {
+      width: 56px !important;
+      opacity: 1 !important;
+      margin-right: 4px !important;
+    }
+
+    .video-volume {
+      width: 48px;
+    }
+  }
+  @media (max-width: 480px) {
+    .detail-gallery-item {
+      width: calc(50% - 0.5rem) !important;
+      margin-bottom: 0.75rem;
+    }
+  }
+</style>
+
+<script>
+  // @ts-nocheck
+  import { initLightbox, openDetailLightbox } from "../utils/lightbox.ts";
+  import Masonry from "masonry-layout";
+  import imagesLoaded from "imagesloaded";
+
+  const root = document.getElementById("detailRoot");
+  const FOLDER = root?.dataset.category || "";
+
+  initLightbox(FOLDER);
+
+  document.addEventListener("DOMContentLoaded", function () {
+    // ============================================================
+    // 视频播放控制
+    // ============================================================
+    const video = document.getElementById("heroVideo") as HTMLVideoElement | null;
+    const playBtn = document.getElementById("videoPlayBtn");
+    const pauseBtn = document.getElementById("videoPauseBtn");
+    const progress = document.getElementById("videoProgress") as HTMLInputElement | null;
+    const timeDisplay = document.getElementById("videoTime");
+    const volumeSliderWrap = document.querySelector(".video-volume-slider-wrap") as HTMLElement | null;
+    const volumeSlider = document.getElementById("videoVolume") as HTMLInputElement | null;
+    const volumeBtn = document.getElementById("videoVolumeBtn");
+
+    if (video) {
+      function playVideo() {
+        video!.play().catch(function (err) {
+          console.log("⚠️ 播放失败:", err);
+        });
+      }
+
+      function pauseVideo() {
+        video!.pause();
+      }
+
+      function togglePlay() {
+        if (video!.paused) {
+          playVideo();
+        } else {
+          pauseVideo();
+        }
+      }
+
+      if (playBtn) {
+        playBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          e.preventDefault();
+          playVideo();
+        });
+      }
+
+      video.addEventListener("click", function (e) {
+        e.stopPropagation();
+        togglePlay();
+      });
+
+      video.addEventListener("play", function () {
+        if (playBtn) playBtn.classList.add("hidden");
+      });
+
+      video.addEventListener("pause", function () {
+        if (!video!.ended && playBtn) {
+          playBtn.classList.remove("hidden");
+        }
+      });
+
+      video.addEventListener("ended", function () {
+        if (playBtn) playBtn.classList.remove("hidden");
+        if (progress) progress.value = "0";
+        if (timeDisplay && video!.duration) {
+          timeDisplay.textContent = `0:00 / ${formatTime(video!.duration)}`;
+        }
+      });
+
+      // ---------- 音量控制 ----------
+      let lastVolume = 1;
+
+      function syncVolumeUI() {
+        if (!video || !volumeSlider || !volumeBtn) return;
+
+        const isMuted = video.muted || video.volume === 0;
+        const vol = isMuted ? 0 : video.volume;
+
+        volumeSlider.value = String(vol);
+
+        const iconOn = volumeBtn.querySelector(".icon-volume-on") as SVGElement | null;
+        const iconOff = volumeBtn.querySelector(".icon-volume-off") as SVGElement | null;
+        if (iconOn && iconOff) {
+          iconOn.style.display = isMuted ? "none" : "block";
+          iconOff.style.display = isMuted ? "block" : "none";
+        }
+        volumeBtn.setAttribute("aria-label", isMuted ? "取消静音" : "静音");
+      }
+
+      if (volumeSlider) {
+        volumeSlider.addEventListener("input", function () {
+          const val = parseFloat(volumeSlider!.value);
+          video!.volume = val;
+          video!.muted = val === 0;
+          if (val > 0) lastVolume = val;
+          syncVolumeUI();
+        });
+      }
+
+      if (volumeBtn) {
+        volumeBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          e.preventDefault();
+
+          const isMuted = video!.muted || video!.volume === 0;
+          if (isMuted) {
+            video!.muted = false;
+            video!.volume = lastVolume > 0 ? lastVolume : 1;
+          } else {
+            lastVolume = video!.volume;
+            video!.muted = true;
+          }
+          syncVolumeUI();
+
+          if (volumeSliderWrap && window.matchMedia("(max-width: 640px)").matches) {
+            volumeSliderWrap.classList.add("visible");
+            window.setTimeout(() => {
+              volumeSliderWrap.classList.remove("visible");
+            }, 2500);
+          }
+        });
+      }
+
+      lastVolume = video.volume;
+      syncVolumeUI();
+
+      if (progress && timeDisplay) {
+        let isDragging = false;
+
+        function formatTime(seconds: number) {
+          if (isNaN(seconds) || !seconds) return "0:00";
+          const m = Math.floor(seconds / 60);
+          const s = Math.floor(seconds % 60);
+          return `${m}:${s.toString().padStart(2, "0")}`;
+        }
+
+        function updateProgress() {
+          if (!isDragging && video!.duration) {
+            const percent = (video!.currentTime / video!.duration) * 100;
+            progress!.value = String(percent);
+          }
+          if (video!.duration) {
+            timeDisplay!.textContent = `${formatTime(video!.currentTime)} / ${formatTime(video!.duration)}`;
+          }
+        }
+
+        video.addEventListener("timeupdate", updateProgress);
+
+        video.addEventListener("loadedmetadata", function () {
+          timeDisplay!.textContent = `0:00 / ${formatTime(video!.duration)}`;
+          progress!.value = "0";
+        });
+
+        progress.addEventListener("input", function () {
+          isDragging = true;
+          if (video!.duration) {
+            const seekTime = (parseFloat(progress!.value) / 100) * video!.duration;
+            video!.currentTime = seekTime;
+            timeDisplay!.textContent = `${formatTime(video!.currentTime)} / ${formatTime(video!.duration)}`;
+          }
+        });
+
+        progress.addEventListener("change", function () {
+          isDragging = false;
+        });
+
+        if (pauseBtn) {
+          pauseBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            e.preventDefault();
+            togglePlay();
+          });
+        }
+
+        const wrapper = document.getElementById("videoWrapper");
+        if (wrapper) {
+          let hideTimer: number | undefined;
+
+          function showControls() {
+            const controls = wrapper.querySelector(".video-controls") as HTMLElement | null;
+            if (controls) controls.style.opacity = "1";
+            clearTimeout(hideTimer);
+          }
+
+          function hideControls() {
+            const controls = wrapper.querySelector(".video-controls") as HTMLElement | null;
+            if (controls && !video!.paused) {
+              hideTimer = window.setTimeout(function () {
+                controls.style.opacity = "0";
+              }, 2000);
+            }
+          }
+
+          wrapper.addEventListener("mouseenter", showControls);
+          wrapper.addEventListener("mouseleave", hideControls);
+
+          video.addEventListener("pause", function () {
+            const controls = wrapper.querySelector(".video-controls") as HTMLElement | null;
+            if (controls) controls.style.opacity = "1";
+          });
+
+          video.addEventListener("play", function () {
+            const controls = wrapper.querySelector(".video-controls") as HTMLElement | null;
+            if (controls) {
+              clearTimeout(hideTimer);
+              window.setTimeout(function () {
+                if (!wrapper.matches(":hover")) {
+                  controls.style.opacity = "0";
+                }
+              }, 2000);
+            }
+          });
+        }
+      }
+    }
+
+    // ============================================================
+    // 灯箱：仅图片
+    // ============================================================
+    const container = document.querySelector(".detail-gallery");
+    if (!container) return;
+
+    const galleryItems = container.querySelectorAll(".detail-gallery-item");
+    if (galleryItems.length === 0) return;
+
+    const heroWrapper = document.querySelector(".hero-wrapper");
+    const imagePaths: string[] = [];
+
+    let hasHeroImage = false;
+    if (heroWrapper) {
+      const isHeroVideo = heroWrapper.querySelector("video");
+      if (!isHeroVideo) {
+        const heroImg = heroWrapper.querySelector("img") as HTMLImageElement | null;
+        if (heroImg) {
+          imagePaths.push(heroImg.src);
+          hasHeroImage = true;
+        }
+      }
+    }
+
+    galleryItems.forEach((item) => {
+      const img = item.querySelector("img") as HTMLImageElement | null;
+      if (img) {
+        imagePaths.push(img.src);
+      }
+    });
+
+    if (heroWrapper && !heroWrapper.querySelector("video")) {
+      heroWrapper.addEventListener("click", function () {
+        if (imagePaths.length > 0) {
+          openDetailLightbox(imagePaths, 0);
+        }
+      });
+    }
+
+    galleryItems.forEach((item, index) => {
+      const lightboxIndex = hasHeroImage ? index + 1 : index;
+      item.addEventListener("click", function () {
+        if (imagePaths.length > 0) {
+          openDetailLightbox(imagePaths, lightboxIndex);
+        }
+      });
+    });
+
+    // ============================================================
+    // Masonry
+    // ============================================================
+    const msnry = new Masonry(container, {
+      itemSelector: ".detail-gallery-item",
+      columnWidth: ".detail-gallery-item",
+      percentPosition: true,
+      gutter: 16,
+      transitionDuration: 0,
+    });
+
+    imagesLoaded(container, function () {
+      msnry.layout();
+    });
+
+    let resizeTimer2: number | null = null;
+    window.addEventListener(
+      "resize",
+      function () {
+        if (resizeTimer2) {
+          cancelAnimationFrame(resizeTimer2);
+          resizeTimer2 = null;
+        }
+        resizeTimer2 = requestAnimationFrame(() => {
+          msnry.layout();
+          resizeTimer2 = null;
+        });
+      },
+      { passive: true },
+    );
+  });
+</script>

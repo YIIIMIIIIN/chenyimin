@@ -1,0 +1,102 @@
+---
+const currentPath = Astro.url.pathname;
+---
+
+<header class="navbar">
+  <div class="nav-left">
+    <a href="/">
+      <img src="/assets/icons/logo.svg" alt="Logo" class="logo-image" />
+    </a>
+    <a href="/">
+      <img
+        src="/assets/icons/logo-name.png"
+        alt="chenyimin"
+        class="logo-name"
+      />
+    </a>
+  </div>
+
+  <!-- 汉堡按钮 -->
+  <button class="hamburger-btn" id="hamburgerBtn" aria-label="菜单">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+
+  <div class="nav-right" id="navRight">
+    <div class="search-wrap">
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="" aria-label="搜索" />
+        <button class="search-btn" id="searchBtn" aria-label="搜索按钮"
+        ></button>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a
+        href="/photograph"
+        class:list={{ active: currentPath === "/photograph" }}>摄影/ Photo</a
+      >
+      <a href="/design" class:list={{ active: currentPath === "/design" }}
+        >设计/ Design</a
+      >
+      <a href="/artwork" class:list={{ active: currentPath === "/artwork" }}
+        >艺术/ Artwork</a
+      >
+      <a href="/sketch" class:list={{ active: currentPath === "/sketch" }}
+        >草图/ Sketch</a
+      >
+      <a href="/about" class:list={{ active: currentPath === "/about" }}
+        >关于/ About</a
+      >
+    </div>
+  </div>
+</header>
+
+<style>
+  .nav-links a.active {
+    color: var(--color-text-primary) !important;
+  }
+</style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // 汉堡菜单
+    const hamburgerBtn = document.getElementById("hamburgerBtn");
+    const navRight = document.getElementById("navRight");
+
+    if (hamburgerBtn && navRight) {
+      hamburgerBtn.addEventListener("click", function () {
+        hamburgerBtn.classList.toggle("active");
+        navRight.classList.toggle("open");
+      });
+    }
+
+    // 搜索框逻辑
+    const searchInput = document.getElementById(
+      "searchInput",
+    ) as HTMLInputElement | null;
+    const searchBtn = document.getElementById("searchBtn");
+
+    if (searchInput && searchBtn) {
+      // 点击搜索按钮：显示 Oops...
+      searchBtn.addEventListener("click", function () {
+        searchInput.value = "Oops...";
+        searchInput.classList.add("is-oops");
+      });
+
+      // 聚焦或开始输入时，清掉 Oops... 提示
+      searchInput.addEventListener("focus", function () {
+        if (searchInput.classList.contains("is-oops")) {
+          searchInput.value = "";
+          searchInput.classList.remove("is-oops");
+        }
+      });
+
+      searchInput.addEventListener("input", function () {
+        if (searchInput.classList.contains("is-oops")) {
+          searchInput.classList.remove("is-oops");
+        }
+      });
+    }
+  });
+</script>

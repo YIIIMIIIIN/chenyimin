@@ -1,0 +1,32 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Gallery from "../components/Gallery.astro";
+import Lightbox from "../components/Lightbox.astro";
+---
+
+<BaseLayout title="Photograph">
+  <main
+    style="flex:1; width:100%; max-width:1920px; margin:0 auto; padding:1rem; box-sizing:border-box;"
+  >
+    <Gallery mode="image" folder="photograph" />
+  </main>
+</BaseLayout>
+
+<Lightbox />
+
+<script>
+  import { initLightbox, openLightbox } from "../utils/lightbox.ts";
+
+  const FOLDER = "photograph";
+
+  initLightbox(FOLDER);
+
+  // ✅ 使用 (window as any) 绕过类型检查
+  (window as any).__handleGalleryClick = function (
+    index: number,
+    images: string[],
+    folder: string,
+  ) {
+    openLightbox(index, images, folder);
+  };
+</script>

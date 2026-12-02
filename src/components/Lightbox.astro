@@ -1,0 +1,238 @@
+---
+// src/components/Lightbox.astro
+// 灯箱组件的 HTML 结构（单图 + 滑动方向渐变提示）
+---
+
+<div class="lightbox-overlay" id="lightboxOverlay">
+  <div class="lightbox-content" id="lightboxContent">
+    <div class="lightbox-close" id="lightboxClose">✕</div>
+
+    <div class="lightbox-img-wrap" id="lightboxImgWrap">
+      <img src="" alt="放大视图" id="lightboxImg" />
+      <div class="lightbox-hint lightbox-hint-left" id="hintLeft"></div>
+      <div class="lightbox-hint lightbox-hint-right" id="hintRight"></div>
+    </div>
+
+    <div class="caption lightbox-caption" id="lightboxCaption">加载中...</div>
+    <button
+      class="lightbox-arrow lightbox-arrow-left hidden"
+      id="lightboxArrowLeft"></button>
+    <button
+      class="lightbox-arrow lightbox-arrow-right hidden"
+      id="lightboxArrowRight"></button>
+  </div>
+</div>
+
+<style is:global>
+  .lightbox-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .lightbox-overlay.active {
+    display: flex;
+  }
+
+  .lightbox-content {
+    position: relative;
+    width: 90vw;
+    height: 90vh;
+    cursor: default;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 3rem;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  /* 图片实际显示区域：包住 img，渐变层相对它定位 */
+  .lightbox-img-wrap {
+    position: relative;
+    max-width: 100%;
+    max-height: calc(90vh - 3rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lightbox-img-wrap img {
+    max-width: 100%;
+    max-height: calc(90vh - 3rem);
+    width: auto;
+    height: auto;
+    display: block;
+    object-fit: contain;
+    box-shadow: 0 4px 40px rgba(0, 0, 0, 0.4);
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+
+  /* 滑动方向渐变提示：默认透明，JS 控制 opacity；固定 200px 宽 */
+  .lightbox-hint {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 200px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  /* 左滑：右侧黑渐变（暗示往右→下一张） */
+  .lightbox-hint-right {
+    right: 0;
+    background: linear-gradient(to left, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+  }
+
+  /* 右滑：左侧黑渐变 */
+  .lightbox-hint-left {
+    left: 0;
+    background: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0.55),
+      rgba(0, 0, 0, 0)
+    );
+  }
+
+  .lightbox-close {
+    position: fixed;
+    top: 1.5rem;
+    right: 1.5rem;
+    font-size: 1.2rem;
+    color: rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+    z-index: 1002;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+  }
+
+  .lightbox-close:hover {
+    color: #ffffff;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .lightbox-arrow {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 60px;
+    height: 60px;
+    cursor: pointer;
+    z-index: 1001;
+    background: transparent;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    border: none;
+    outline: none;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+    padding: 0;
+  }
+
+  .lightbox-arrow:hover {
+    opacity: 1;
+    background-color: transparent;
+  }
+
+  .lightbox-arrow-right {
+    right: 2rem;
+    background-image: url("/assets/icons/arrow-right.svg");
+  }
+
+  .lightbox-arrow-left {
+    left: 2rem;
+    background-image: url("/assets/icons/arrow-left.svg");
+  }
+
+  .lightbox-arrow.hidden {
+    opacity: 0;
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .lightbox-caption {
+    position: absolute;
+    bottom: 0.5rem;
+    left: 0;
+    right: 0;
+    text-align: center;
+    pointer-events: none;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  @media (max-width: 1024px) {
+    .lightbox-content {
+      padding-bottom: 2.5rem;
+    }
+    .lightbox-img-wrap,
+    .lightbox-img-wrap img {
+      max-height: calc(80vh - 2.5rem);
+    }
+    .lightbox-arrow {
+      width: 40px;
+      height: 40px;
+    }
+    .lightbox-arrow-left {
+      left: 1rem;
+    }
+    .lightbox-arrow-right {
+      right: 1rem;
+    }
+    .lightbox-close {
+      top: 1rem;
+      right: 1rem;
+      width: 32px;
+      height: 32px;
+      font-size: 1rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .lightbox-content {
+      padding-bottom: 2rem;
+    }
+    .lightbox-img-wrap,
+    .lightbox-img-wrap img {
+      max-height: calc(80vh - 2rem);
+    }
+    .lightbox-arrow {
+      width: 32px;
+      height: 32px;
+    }
+    .lightbox-arrow-left {
+      left: 0.5rem;
+    }
+    .lightbox-arrow-right {
+      right: 0.5rem;
+    }
+    .lightbox-close {
+      top: 0.75rem;
+      right: 0.75rem;
+      width: 28px;
+      height: 28px;
+      font-size: 0.85rem;
+    }
+    .lightbox-caption {
+      font-size: 0.75rem;
+      bottom: 0.25rem;
+    }
+  }
+</style>

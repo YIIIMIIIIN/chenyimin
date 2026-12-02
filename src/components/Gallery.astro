@@ -1,0 +1,512 @@
+---
+// src/components/Gallery.astro
+export interface Props {
+  mode?: "image" | "project";
+  folder?: string;
+  items?: any[];
+}
+
+const { mode = "image", folder = "", items = [] } = Astro.props;
+---
+
+<script define:vars={{ items, mode, folder }}>
+  window.__galleryItems = items;
+  window.__galleryMode = mode;
+  window.__galleryFolder = folder;
+</script>
+
+<div
+  id="galleryContainer"
+  class="gallery-container"
+  data-mode={mode}
+  data-folder={folder}
+>
+  <div class="loading-text">加载中...</div>
+</div>
+
+<style is:global>
+  @keyframes shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  .gallery-container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: var(--spacing-md) 0;
+    position: relative;
+  }
+
+  .gallery-item {
+    width: calc(33.333% - 1rem);
+    margin-bottom: var(--spacing-lg);
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.2s;
+    break-inside: avoid;
+  }
+
+  .gallery-item:hover {
+    transform: translateY(-4px);
+  }
+
+  .gallery-item img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: var(--radius-sm);
+    background: var(--color-border-light);
+    transition:
+      opacity 0.4s ease,
+      box-shadow 0.3s ease;
+    box-shadow: var(--shadow-subtle);
+  }
+
+  .gallery-item img:hover {
+    opacity: 0.92;
+    box-shadow: var(--shadow-hover);
+  }
+
+  .tags-container {
+    margin-top: var(--spacing-sm);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-sm);
+  }
+
+  .tag {
+    font-size: var(--font-size-base);
+    color: var(--color-text-muted);
+    line-height: 1.4;
+    letter-spacing: 0.3px;
+    font-family: inherit;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    border: none;
+  }
+
+  .loading-text {
+    text-align: center;
+    padding: var(--spacing-xl) 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
+  }
+
+  .error-text {
+    text-align: center;
+    padding: var(--spacing-xl) 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-md);
+  }
+
+  .back-to-top {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    width: 0;
+    height: 0;
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-bottom: 35px solid var(--color-text-primary);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    z-index: 100;
+    transition: opacity 0.2s;
+    padding: 0;
+    background: none;
+    border-top: none;
+    outline: none;
+  }
+
+  .back-to-top.visible {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .back-to-top:hover {
+    opacity: 0.7;
+    transform: none;
+  }
+
+  @media (max-width: 1024px) {
+    .gallery-item {
+      width: calc(50% - 0.75rem);
+      margin-bottom: var(--spacing-md);
+    }
+    .back-to-top {
+      bottom: 1rem;
+      right: 1rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .gallery-item {
+      width: 100% !important;
+      max-width: 100%;
+      margin: 0 0 var(--spacing-sm) 0 !important;
+    }
+    .gallery-container {
+      padding: 0 var(--spacing-xs);
+      transform: none !important;
+    }
+    .gallery-container > .gallery-item {
+      left: 0 !important;
+      top: auto !important;
+      position: relative !important;
+    }
+  }
+</style>
+
+<script>
+  // @ts-nocheck
+  import Masonry from "masonry-layout";
+  import imagesLoaded from "imagesloaded";
+  import { loadCaption } from "../utils/loadCaption.js";
+  import { sortImagesByDate } from "../utils/sortImages.js";
+
+  const IMAGE_FOLDER_BASE = "/assets/images/portfolio/";
+  const CAPTION_FALLBACK = "作品";
+
+  async function initImageGallery(container, folder) {
+    if (!folder) {
+      container.innerHTML = `<div class="error-text">错误：未指定文件夹</div>`;
+      return;
+    }
+
+    const IMAGE_FOLDER = IMAGE_FOLDER_BASE + folder + "/";
+    let allImages = [];
+    let loadedCount = 0;
+    const BATCH_SIZE = 12;
+    let isLoadingMore = false;
+    let msnry = null;
+
+    async function fetchImageList() {
+      try {
+        const response = await fetch(`/api/images/${folder}`);
+        if (response.ok) {
+          const data = await response.json();
+          return data.files || [];
+        }
+        return [];
+      } catch (error) {
+        console.warn("获取图片列表失败:", error);
+        return [];
+      }
+    }
+
+    function createPlaceholder(fileName, index) {
+      const imgPath = IMAGE_FOLDER + fileName;
+      const webpFileName = fileName.replace(/\.jpg$/i, ".webp");
+      const thumbnailPath = IMAGE_FOLDER + "thumbnails/" + webpFileName;
+      const captionId = fileName.replace(/\.jpg$/i, "");
+      const captionPath = IMAGE_FOLDER + captionId + ".txt";
+
+      const item = document.createElement("div");
+      item.className = "gallery-item";
+      item.dataset.img = imgPath;
+      item.dataset.index = String(index);
+
+      const img = document.createElement("img");
+      img.alt = captionId;
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.dataset.src = thumbnailPath;
+      img.dataset.full = imgPath;
+      img.style.cssText = `
+                width: 100%;
+                height: auto;
+                display: block;
+                border-radius: 4px;
+                background: #e8e8e8;
+                min-height: 200px;
+                transition: opacity 0.4s ease, box-shadow 0.3s ease;
+                opacity: 0;
+                box-shadow: var(--shadow-subtle);
+            `;
+
+      function handleImageLoaded() {
+        img.style.opacity = "1";
+        img.style.boxShadow = "var(--shadow-subtle)";
+        if (msnry) {
+          setTimeout(() => {
+            msnry.reloadItems?.();
+            msnry.layout?.();
+          }, 50);
+        }
+      }
+
+      img.onload = handleImageLoaded;
+      img.onerror = function () {
+        this.alt = "图片加载失败";
+        this.style.opacity = "0.5";
+        handleImageLoaded();
+      };
+
+      const caption = document.createElement("div");
+      caption.className = "caption";
+      caption.textContent = "加载中...";
+
+      if (captionPath) {
+        loadCaption(captionPath, (text) => {
+          caption.textContent = text || CAPTION_FALLBACK;
+        });
+      }
+
+      item.appendChild(img);
+      item.appendChild(caption);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const imgEl = entry.target.querySelector("img");
+              if (imgEl && imgEl.dataset.src) {
+                imgEl.src = imgEl.dataset.src;
+                delete imgEl.dataset.src;
+              }
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { root: null, rootMargin: "200px", threshold: 0.01 },
+      );
+
+      observer.observe(item);
+      return item;
+    }
+
+    function loadBatch(startIndex, count) {
+      const endIndex = Math.min(startIndex + count, allImages.length);
+      const fragment = document.createDocumentFragment();
+
+      for (let i = startIndex; i < endIndex; i++) {
+        const item = createPlaceholder(allImages[i], i);
+        fragment.appendChild(item);
+      }
+
+      container.appendChild(fragment);
+      loadedCount = endIndex;
+
+      setTimeout(() => {
+        if (msnry && typeof msnry.reloadItems === "function") {
+          msnry.reloadItems();
+          msnry.layout();
+        }
+      }, 300);
+    }
+
+    function createBackToTopButton() {
+      let btn = document.getElementById("backToTopBtn");
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.className = "back-to-top";
+        btn.id = "backToTopBtn";
+        btn.setAttribute("aria-label", "返回顶部");
+        document.body.appendChild(btn);
+      }
+
+      window.addEventListener("scroll", function () {
+        if (window.scrollY > 400) {
+          btn.classList.add("visible");
+        } else {
+          btn.classList.remove("visible");
+        }
+      });
+
+      btn.addEventListener("click", function () {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    async function init() {
+      createBackToTopButton();
+
+      const imageFiles = await fetchImageList();
+      if (!imageFiles || imageFiles.length === 0) {
+        container.innerHTML = `<div class="error-text">暂无作品</div>`;
+        return;
+      }
+
+      allImages = sortImagesByDate(imageFiles);
+
+      container.innerHTML = "";
+      loadedCount = 0;
+      loadBatch(0, BATCH_SIZE);
+
+      const scrollObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (
+              entry.isIntersecting &&
+              !isLoadingMore &&
+              loadedCount < allImages.length
+            ) {
+              isLoadingMore = true;
+              const nextBatch = Math.min(
+                BATCH_SIZE,
+                allImages.length - loadedCount,
+              );
+              loadBatch(loadedCount, nextBatch);
+              isLoadingMore = false;
+            }
+          });
+        },
+        { root: null, rootMargin: "100px", threshold: 0.1 },
+      );
+
+      function observeLastItem() {
+        const items = container.querySelectorAll(".gallery-item");
+        if (items.length > 0) {
+          scrollObserver.observe(items[items.length - 1]);
+        }
+      }
+
+      const mutationObserver = new MutationObserver(() => observeLastItem());
+      mutationObserver.observe(container, { childList: true, subtree: false });
+      setTimeout(observeLastItem, 200);
+
+      setTimeout(() => {
+        msnry = new Masonry(container, {
+          itemSelector: ".gallery-item",
+          columnWidth: ".gallery-item",
+          percentPosition: true,
+          gutter: 24,
+          transitionDuration: 0,
+        });
+
+        imagesLoaded(container, function () {
+          msnry.layout?.();
+          console.log(`✅ ${folder} 页面 Masonry 布局完成`);
+        });
+      }, 100);
+
+      container.addEventListener("click", function (e) {
+        const target = e.target;
+        let imgElement = null;
+
+        if (target.tagName === "IMG") {
+          imgElement = target;
+        }
+        if (target.classList.contains("caption")) {
+          const item = target.closest(".gallery-item");
+          if (item) {
+            imgElement = item.querySelector("img");
+          }
+        }
+
+        if (imgElement) {
+          const index = Array.from(
+            container.querySelectorAll(".gallery-item img"),
+          ).indexOf(imgElement);
+          if (index !== -1) {
+            if (typeof window.__handleGalleryClick === "function") {
+              window.__handleGalleryClick(index, allImages, folder);
+            }
+          }
+        }
+      });
+
+      console.log(`✅ ${folder} 页面已加载 ${allImages.length} 张图片`);
+    }
+
+    await init();
+  }
+
+  function initProjectGallery(container, projects) {
+    console.log("🔍 initProjectGallery 被调用，项目数量:", projects.length);
+    console.log("🔍 项目数据:", projects);
+
+    if (!projects || projects.length === 0) {
+      container.innerHTML = `<div class="error-text">暂无作品</div>`;
+      return;
+    }
+
+    container.innerHTML = "";
+
+    projects.forEach((project) => {
+      const item = document.createElement("a");
+      item.href = `/${project.category}/${project.id}`;
+      item.className = "gallery-item";
+
+      const img = document.createElement("img");
+      img.src = project.coverImage;
+      img.alt = project.title;
+      img.loading = "lazy";
+
+      const tagsContainer = document.createElement("div");
+      tagsContainer.className = "tags-container";
+
+      if (project.tag && project.tag.length > 0) {
+        project.tag.forEach((tag) => {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = tag;
+          tagsContainer.appendChild(span);
+        });
+      }
+
+      item.appendChild(img);
+      item.appendChild(tagsContainer);
+      container.appendChild(item);
+    });
+
+    setTimeout(() => {
+      const msnry = new Masonry(container, {
+        itemSelector: ".gallery-item",
+        columnWidth: ".gallery-item",
+        percentPosition: true,
+        gutter: 24,
+        transitionDuration: 0,
+      });
+
+      imagesLoaded(container, function () {
+        msnry.layout?.();
+        console.log("✅ 项目页面 Masonry 布局完成");
+      });
+    }, 100);
+  }
+
+  // ============================================================
+  // 主入口
+  // ============================================================
+  document.addEventListener("DOMContentLoaded", function () {
+    const container = document.querySelector(".gallery-container");
+    if (!container) {
+      console.error("❌ 找不到 .gallery-container");
+      return;
+    }
+
+    const mode = container.dataset.mode || "image";
+    const folder = container.dataset.folder || "";
+
+    console.log("🔍 Gallery 启动:", { mode, folder });
+
+    if (mode === "project") {
+      const items = window.__galleryItems || [];
+      console.log("🔍 项目模式，数据数量:", items.length);
+      if (items.length === 0) {
+        container.innerHTML = `<div class="error-text">暂无作品</div>`;
+        return;
+      }
+      initProjectGallery(container, items);
+      return;
+    }
+
+    if (mode === "image") {
+      if (!folder) {
+        container.innerHTML = `<div class="error-text">错误：未指定文件夹</div>`;
+        return;
+      }
+      initImageGallery(container, folder);
+    }
+  });
+</script>

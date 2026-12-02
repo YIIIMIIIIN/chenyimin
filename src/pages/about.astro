@@ -1,0 +1,235 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="About">
+  <main class="about-main" id="aboutMain">
+    <!-- 照片容器 -->
+    <div class="about-photo" id="aboutPhoto">
+      <!-- 桌面端横版图片 -->
+      <img
+        src="/assets/images/about/portrait-desktop.jpg"
+        alt="陈译民"
+        class="photo-desktop"
+        loading="lazy"
+      />
+      <!-- 移动端竖版图片 -->
+      <img
+        src="/assets/images/about/portrait-mobile.jpg"
+        alt="陈译民"
+        class="photo-mobile"
+        loading="lazy"
+      />
+    </div>
+
+    <!-- 文字信息 -->
+    <div class="about-info">
+      <p class="about-name">陈 译民</p>
+      <p class="about-name">Chen Yimin</p>
+      <p class="about-email">chenym_arch@163.com</p>
+    </div>
+  </main>
+</BaseLayout>
+
+<style is:global>
+  /* ============================================================
+     桌面端 / 平板端：保持现状
+     ============================================================ */
+  .about-main {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 2rem;
+    box-sizing: border-box;
+    justify-content: center;
+  }
+
+  .about-photo {
+    width: 100%;
+    max-width: 1500px;
+    height: 50vh;
+    overflow: hidden;
+    background: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .photo-desktop {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+  }
+
+  .photo-mobile {
+    display: none;
+  }
+
+  .about-info {
+    text-align: center;
+    margin-top: 0.75rem;
+  }
+
+  .about-name {
+    font-size: var(--font-size-base);
+    color: var(--color-text-primary);
+  }
+
+  .about-email {
+    font-size: var(--font-size-base);
+    color: var(--color-text-primary);
+  }
+
+  /* ============================================================
+     手机端（≤720px）：整页适配一屏，照片自适应，文字贴底
+     ============================================================ */
+  @media (max-width: 720px) {
+    /* 禁掉整页滚动（仅关于页） */
+    body:has(.about-main) {
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    .about-main {
+      /* 高度由 JS 动态设置，这里先给个默认值兜底 */
+      height: calc(100vh - 60px);
+      /* 顶部与左右 padding 一致，均为 1rem */
+      padding: 1rem 1rem 2rem 1rem;
+      justify-content: flex-start;
+      align-items: stretch;
+      transition: height 0.3s ease;
+      box-sizing: border-box;
+    }
+
+    /* 菜单展开、空间不足时，JS 给这个 class 放开滚动 */
+    .about-main.allow-scroll {
+      height: auto;
+      min-height: calc(100vh - 60px);
+    }
+    body:has(.about-main.allow-scroll) {
+      overflow: auto;
+      height: auto;
+      min-height: 100vh;
+    }
+
+    /* 照片自适应剩余高度 */
+    .about-photo {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+      background: transparent;
+      transition: height 0.3s ease;
+    }
+
+    .photo-desktop {
+      display: none;
+    }
+
+    .photo-mobile {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    /* 文字贴底 */
+    .about-info {
+      margin-top: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .about-name {
+      font-size: var(--font-size-base);
+    }
+
+    .about-email {
+      font-size: var(--font-size-base);
+    }
+  }
+</style>
+
+<script>
+  // @ts-nocheck
+  (function () {
+    const aboutMain = document.getElementById("aboutMain");
+    if (!aboutMain) return;
+
+    const MOBILE_BREAKPOINT = 720;
+
+    function isMobile() {
+      return window.innerWidth <= MOBILE_BREAKPOINT;
+    }
+
+    // 重新计算 about-main 高度
+    function recalc() {
+      if (!isMobile()) {
+        // 桌面端：交给 CSS，不干预
+        aboutMain.style.height = "";
+        aboutMain.classList.remove("allow-scroll");
+        return;
+      }
+
+      const navbar = document.querySelector(".navbar");
+      const navHeight = navbar ? navbar.getBoundingClientRect().height : 60;
+
+      // 文字区高度（含 margin）
+      const info = aboutMain.querySelector(".about-info");
+      const infoHeight = info ? info.getBoundingClientRect().height : 60;
+      const infoMargin = 12; // .about-info 的 margin-top 0.75rem = 12px
+      const bottomPadding = 32; // .about-main 的 padding-bottom 2rem = 32px
+      const topPadding = 16; // .about-main 的 padding-top 1rem = 16px
+
+      // 可用高度 = 视口 − 导航栏 − 上下 padding − 文字区
+      const available =
+        window.innerHeight -
+        navHeight -
+        topPadding -
+        bottomPadding -
+        infoHeight -
+        infoMargin;
+
+      if (available < 120) {
+        // 空间不足（菜单展开把空间吃光）：允许滚动
+        aboutMain.classList.add("allow-scroll");
+        aboutMain.style.height = "";
+      } else {
+        // 空间足够：固定高度，禁滚动
+        aboutMain.classList.remove("allow-scroll");
+        aboutMain.style.height = `${window.innerHeight - navHeight}px`;
+      }
+    }
+
+    // 首次计算
+    requestAnimationFrame(recalc);
+    window.addEventListener("load", recalc);
+
+    // resize
+    let resizeTimer = null;
+    window.addEventListener(
+      "resize",
+      function () {
+        if (resizeTimer) cancelAnimationFrame(resizeTimer);
+        resizeTimer = requestAnimationFrame(recalc);
+      },
+      { passive: true },
+    );
+
+    // 监听汉堡菜单展开/收起（.nav-right 的 class 变化）
+    const navRight = document.getElementById("navRight");
+    if (navRight) {
+      const observer = new MutationObserver(() => {
+        // 菜单展开/收起有 0.3s 过渡，等过渡结束再测高度
+        setTimeout(recalc, 320);
+      });
+      observer.observe(navRight, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    }
+  })();
+</script>

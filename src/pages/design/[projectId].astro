@@ -1,0 +1,22 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ProjectDetail from "../../components/ProjectDetail.astro";
+
+export async function getStaticPaths() {
+  const allProjects = await import("../../utils/getProjects").then((m) =>
+    m.getAllProjects(),
+  );
+  const designProjects = allProjects.filter((p) => p.category === "design");
+
+  return designProjects.map((project) => ({
+    params: { projectId: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+---
+
+<BaseLayout title={project ? `${project.title} · Chen Yimin` : "项目未找到"}>
+  <ProjectDetail project={project} category="design" />
+</BaseLayout>

@@ -1,0 +1,37 @@
+---
+// 导入导航栏和底部组件
+import Navbar from "../components/Navbar.astro";
+import Footer from "../components/Footer.astro";
+
+// 引入 CSS（Astro 会处理和打包，build 后不会丢样式）
+import "../css/base.css";
+import "../css/components.css";
+
+// 设置页面标题（每个页面可以不同）
+export interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+
+    <!-- 添加 favicon -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <!-- 导航栏（所有页面自动显示） -->
+    <Navbar />
+
+    <!-- 页面内容（每个页面不同） -->
+    <slot />
+
+    <!-- 底部（所有页面自动显示） -->
+    <Footer />
+  </body>
+</html>

@@ -1,0 +1,315 @@
+/* ============================================================
+   components.css — 通用组件样式
+   所有页面共用：导航栏、搜索栏、底部等
+   ============================================================ */
+
+/* ----- 导航栏 ----- */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    padding: var(--navbar-padding-y) var(--navbar-padding-x) 0.25rem var(--navbar-padding-x);
+    background: var(--color-background);
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+}
+
+.nav-left {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.logo-image {
+    height: 40px;
+    width: auto;
+    flex-shrink: 0;
+    display: block;
+    align-self: center;
+}
+
+.logo-name {
+    height: 40px;
+    width: auto;
+    flex-shrink: 0;
+    display: block;
+    align-self: center;
+}
+
+.nav-right {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    width: 100%;
+    max-width: 600px;
+    flex: 0 1 auto;
+    min-width: 200px;
+}
+
+/* ----- 搜索栏 ----- */
+.search-wrap {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0;
+    margin: 0;
+}
+
+.search-bar {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 24px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    padding: 0 0px 0 var(--spacing-md);
+    background: var(--color-background);
+    transition: box-shadow 0.15s;
+}
+
+.search-bar input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: var(--font-size-base);
+    padding: var(--spacing-xs) 0;
+    flex: 1;
+    color: var(--color-text-primary);
+    font-family: inherit;
+    /* 输入文字水平居中 */
+    text-align: center;
+}
+
+.search-bar input::placeholder {
+    color: var(--color-placeholder);
+    font-weight: var(--font-weight-light);
+    font-size: var(--font-size-base);
+    text-align: center;
+}
+
+/* 点击搜索后显示的 Oops... 提示样式（灰色） */
+.search-bar input.is-oops {
+    color: var(--color-text-muted);
+}
+
+.search-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    position: relative;
+    transition: transform 0.1s;
+}
+
+.search-btn::after {
+    content: '';
+    display: block;
+    width: 18px;
+    height: 18px;
+    background: var(--color-text-primary);
+    border-radius: 50%;
+    transition: transform 0.1s;
+}
+
+.search-btn:hover::after {
+    transform: scale(1.1);
+    background: var(--color-text-secondary);
+}
+
+/* ----- 导航链接 ----- */
+.nav-links {
+    display: flex;
+    gap: 0;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-secondary);
+    letter-spacing: 0.3px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.nav-links a,
+.nav-links span {
+    cursor: pointer;
+    transition: color 0.1s;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+}
+
+.nav-links a:hover,
+.nav-links span:hover {
+    color: var(--color-text-primary);
+}
+
+/* ----- 底部 ----- */
+.footer-note {
+    text-align: center;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    padding: var(--spacing-sm) 0 var(--spacing-md);
+    border-top: 1px solid var(--color-border-light);
+    margin-top: var(--spacing-xs);
+}
+
+/* ===== 图片说明文字（全局复用） ===== */
+.caption {
+    font-size: var(--font-size-base);
+    color: var(--color-text-muted);
+    margin-top: 0.4rem;
+    padding-left: 0.25rem;
+    line-height: var(--line-height-normal);
+    white-space: pre-wrap;
+    cursor: pointer;
+}
+
+.caption:hover {
+    color: var(--color-text-secondary);
+}
+
+/* ============================================================
+   汉堡菜单（仅手机端显示）
+   ============================================================ */
+.hamburger-btn {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    width: 40px;
+    height: 40px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    z-index: 300;
+    position: relative;
+    transform: translateY(8px);   /* ✅ 整个按钮下移 20px */
+}
+
+.hamburger-btn span {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: var(--color-text-primary);
+    border-radius: 2px;
+    transition: all 0.3s ease;
+}
+
+.hamburger-btn.active span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+}
+
+.hamburger-btn.active span:nth-child(2) {
+    opacity: 0;
+}
+
+.hamburger-btn.active span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+}
+
+/* ============================================================
+   Pad 端（721–1024px）：搜索栏与导航链接横向撑满
+   ============================================================ */
+@media (min-width: 721px) and (max-width: 1024px) {
+    .nav-right {
+        max-width: 100%;
+        flex: 1 1 auto;
+    }
+
+    .search-wrap {
+        width: 100%;
+        justify-content: stretch;
+    }
+
+    .search-bar {
+        width: 100%;
+    }
+
+    .nav-links {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 720px) {
+    .navbar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        padding: var(--spacing-sm) var(--spacing-md);
+        position: relative;
+    }
+
+    .hamburger-btn {
+        display: flex;
+    }
+
+    /* ✅ 菜单出现在导航栏与正文之间（文档流内） */
+    .nav-right {
+        position: static;
+        width: 100%;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        padding: 0;                       /* ✅ 顶部内边距取消 */
+        max-width: 100%;
+        background: transparent;
+        display: none;
+        order: 3;
+        margin-top: 0;                    /* ✅ 与导航栏的间距取消 */
+    }
+
+    .nav-right.open {
+        display: flex;
+    }
+
+    /* ✅ 搜索框居中 */
+    .search-wrap {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .search-bar {
+        max-width: 100%;
+    }
+
+    /* ✅ 5 个标题横向排布，每个标题竖向书写，整体居中 */
+    .nav-links {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 4rem;
+        width: 100%;
+        font-size: var(--font-size-sm);
+    }
+
+    /* ✅ 每个链接竖向书写 */
+    .nav-links a {
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        letter-spacing: 0.1em;
+        line-height: var(--line-height-normal);
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 480px) {
+    .nav-links {
+        gap: 2.5rem;
+    }
+    :root {
+        --navbar-padding-x: var(--spacing-md);
+    }
+}
