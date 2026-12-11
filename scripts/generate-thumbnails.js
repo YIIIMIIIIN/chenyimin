@@ -11,7 +11,13 @@ const __dirname = path.dirname(__filename);
 // 配置
 // ============================================================
 const SOURCES_DIR = path.join(__dirname, '..', 'sources', 'images', 'portfolio');
-const PORTFOLIO_DIR = path.join(__dirname, '..', 'public', 'assets', 'images', 'portfolio');
+const PUBLIC_DIR = path.join(__dirname, '..', 'public', 'assets', 'images', 'portfolio');
+
+// 专门处理首页和关于页的目录
+const HERO_SRC = path.join(__dirname, '..', 'sources', 'images', 'hero');
+const ABOUT_SRC = path.join(__dirname, '..', 'sources', 'images', 'about');
+const HERO_OUT = path.join(__dirname, '..', 'public', 'assets', 'images', 'hero');
+const ABOUT_OUT = path.join(__dirname, '..', 'public', 'assets', 'images', 'about');
 
 const GALLERY_TYPES = ['photograph', 'sketch'];
 const PROJECT_TYPES = ['design', 'artwork'];
@@ -19,7 +25,8 @@ const ALL_FOLDERS = [...GALLERY_TYPES, ...PROJECT_TYPES];
 
 const THUMB_WIDTH = 800;
 const LIGHTBOX_SIZE = 2560;
-const QUALITY = 85;
+const HERO_WIDTH = 1920; 
+const QUALITY = 80;
 
 // ============================================================
 // 辅助函数
@@ -44,16 +51,54 @@ function copyTxtFlat(srcDir, outDir) {
 }
 
 // ============================================================
-// 1. 处理 Gallery 类型（photograph, sketch）
-//    返回 Promise，全部 sharp 任务结束后 resolve 统计数字
+// 1. 处理首页和关于页（hero, about）
+// ============================================================
+async function processStaticImages() {
+    console.log(`\n📁 === 处理 Hero / About 图片 ===`);
+    let count = 0;
+    let skipped = 0;
+
+    const processDir = async (srcDir, outDir, folderName) => {
+        ensureDir(outDir);
+        if (!fs.existsSync(srcDir)) return;
+
+        const files = fs.readdirSync(srcDir).filter(f => f.toLowerCase().endsWith('.jpg'));
+        const tasks = files.map(async (f) => {
+            const srcPath = path.join(srcDir, f);
+            const destPath = path.join(outDir, f.replace(/\.jpg$/i, '.webp'));
+            
+            // ✅ 核心检测：如果 webp 已存在，直接跳过
+            if (fs.existsSync(destPath)) {
+                skipped++;
+                return;
+            }
+
+            await sharp(srcPath)
+                .resize({ width: HERO_WIDTH, withoutEnlargement: true })
+                .webp({ quality: QUALITY, effort: 6 })
+                .toFile(destPath);
+            
+            count++;
+            console.log(`  ✅ 生成: ${folderName}/${f} → ${path.basename(destPath)}`);
+        });
+        await Promise.all(tasks);
+    };
+
+    await processDir(HERO_SRC, HERO_OUT, 'hero');
+    await processDir(ABOUT_SRC, ABOUT_OUT, 'about');
+    console.log(`📊 Hero/About 完成: 生成 ${count} 张, 跳过 ${skipped} 张`);
+}
+
+// ============================================================
+// 2. 处理 Gallery 类型（photograph, sketch）
 // ============================================================
 async function processGalleryType(folderName) {
     const SOURCE_DIR = path.join(SOURCES_DIR, folderName);
-    const OUT_DIR = path.join(PORTFOLIO_DIR, folderName);
+    const OUT_DIR = path.join(PUBLIC_DIR, folderName);
     const THUMB_DIR = path.join(OUT_DIR, 'thumbnails');
     const LIGHTBOX_DIR = path.join(OUT_DIR, 'lightbox');
 
-    const stats = { thumb: 0, lightbox: 0, txt: 0 };
+    const stats = { thumb: 0, lightbox: 0, skipped: 0, txt: 0 };
 
     if (!fs.existsSync(SOURCE_DIR)) {
         console.log(`⚠️ 跳过 ${folderName}: 源目录不存在`);
@@ -70,10 +115,7 @@ async function processGalleryType(folderName) {
     stats.txt = copyTxtFlat(SOURCE_DIR, OUT_DIR);
     if (stats.txt > 0) console.log(`📄 ${folderName}: 复制 ${stats.txt} 个 txt 到 public`);
 
-    if (jpgFiles.length === 0) {
-        console.log(`⚠️ ${folderName}: 没有找到 JPG 文件`);
-        return stats;
-    }
+    if (jpgFiles.length === 0) return stats;
 
     console.log(`\n📁 === ${folderName} (Gallery 类型) ===`);
     console.log(`📷 找到 ${jpgFiles.length} 张图片`);
@@ -86,55 +128,65 @@ async function processGalleryType(folderName) {
         const thumbPath = path.join(THUMB_DIR, webpFileName);
         const lightboxPath = path.join(LIGHTBOX_DIR, webpFileName);
 
-        // 缩略图
-        tasks.push(
-            sharp(sourcePath)
-                .resize(THUMB_WIDTH, null, { withoutEnlargement: true, fit: 'inside' })
-                .webp({ quality: QUALITY, effort: 6 })
-                .toFile(thumbPath)
-                .then(() => { stats.thumb++; console.log(`  ✅ 缩略图: ${webpFileName}`); })
-                .catch((err) => console.error(`  ❌ 缩略图失败: ${fileName}`, err.message))
-        );
+        // ✅ 检测：如果缩略图和灯箱图都存在，直接跳过
+        if (fs.existsSync(thumbPath) && fs.existsSync(lightboxPath)) {
+            stats.skipped++;
+            continue;
+        }
 
-        // 灯箱图（先读 metadata 判方向）
-        tasks.push(
-            sharp(sourcePath)
-                .metadata()
-                .then((metadata) => {
-                    const width = metadata.width || 0;
-                    const height = metadata.height || 0;
-                    const orientation = getImageOrientation(width, height);
+        // 生成缩略图（如果不存在）
+        if (!fs.existsSync(thumbPath)) {
+            tasks.push(
+                sharp(sourcePath)
+                    .resize(THUMB_WIDTH, null, { withoutEnlargement: true, fit: 'inside' })
+                    .webp({ quality: QUALITY, effort: 6 })
+                    .toFile(thumbPath)
+                    .then(() => { stats.thumb++; console.log(`  ✅ 缩略图: ${webpFileName}`); })
+                    .catch((err) => console.error(`  ❌ 缩略图失败: ${fileName}`, err.message))
+            );
+        }
 
-                    let resizeOptions;
-                    if (orientation === 'landscape') {
-                        resizeOptions = { width: LIGHTBOX_SIZE, height: null, withoutEnlargement: true, fit: 'inside' };
-                    } else if (orientation === 'portrait') {
-                        resizeOptions = { width: null, height: LIGHTBOX_SIZE, withoutEnlargement: true, fit: 'inside' };
-                    } else {
-                        resizeOptions = { width: LIGHTBOX_SIZE, height: null, withoutEnlargement: true, fit: 'inside' };
-                    }
+        // 生成灯箱图（如果不存在）
+        if (!fs.existsSync(lightboxPath)) {
+            tasks.push(
+                sharp(sourcePath)
+                    .metadata()
+                    .then((metadata) => {
+                        const width = metadata.width || 0;
+                        const height = metadata.height || 0;
+                        const orientation = getImageOrientation(width, height);
 
-                    return sharp(sourcePath)
-                        .resize(resizeOptions)
-                        .webp({ quality: QUALITY, effort: 6 })
-                        .toFile(lightboxPath);
-                })
-                .then(() => { stats.lightbox++; console.log(`  ✅ 灯箱图: ${webpFileName}`); })
-                .catch((err) => console.error(`  ❌ 灯箱图失败: ${fileName}`, err.message))
-        );
+                        let resizeOptions;
+                        if (orientation === 'landscape') {
+                            resizeOptions = { width: LIGHTBOX_SIZE, height: null, withoutEnlargement: true, fit: 'inside' };
+                        } else if (orientation === 'portrait') {
+                            resizeOptions = { width: null, height: LIGHTBOX_SIZE, withoutEnlargement: true, fit: 'inside' };
+                        } else {
+                            resizeOptions = { width: LIGHTBOX_SIZE, height: null, withoutEnlargement: true, fit: 'inside' };
+                        }
+
+                        return sharp(sourcePath)
+                            .resize(resizeOptions)
+                            .webp({ quality: QUALITY, effort: 6 })
+                            .toFile(lightboxPath);
+                    })
+                    .then(() => { stats.lightbox++; console.log(`  ✅ 灯箱图: ${webpFileName}`); })
+                    .catch((err) => console.error(`  ❌ 灯箱图失败: ${fileName}`, err.message))
+            );
+        }
     }
 
     await Promise.all(tasks);
-    console.log(`📊 ${folderName} 完成: 缩略图 ${stats.thumb} 张, 灯箱图 ${stats.lightbox} 张`);
+    console.log(`📊 ${folderName} 完成: 生成缩略图 ${stats.thumb} 张, 灯箱图 ${stats.lightbox} 张, 跳过 ${stats.skipped} 张`);
     return stats;
 }
 
 // ============================================================
-// 2. 处理 Project 类型（design, artwork）
+// 3. 处理 Project 类型（design, artwork）
 // ============================================================
 async function processProjectType(folderName) {
     const SOURCE_DIR = path.join(SOURCES_DIR, folderName);
-    const OUT_DIR = path.join(PORTFOLIO_DIR, folderName);
+    const OUT_DIR = path.join(PUBLIC_DIR, folderName);
 
     const stats = { generated: 0, skipped: 0, txt: 0 };
 
@@ -182,10 +234,7 @@ async function processProjectType(folderName) {
     if (stats.txt > 0) console.log(`📄 ${folderName}: 复制 ${stats.txt} 个 txt 到 public`);
 
     const jpgFiles = getAllJpgFiles(SOURCE_DIR);
-    if (jpgFiles.length === 0) {
-        console.log(`⚠️ ${folderName}: 没有找到 JPG 文件`);
-        return stats;
-    }
+    if (jpgFiles.length === 0) return stats;
 
     console.log(`📷 找到 ${jpgFiles.length} 张 JPG 图片`);
 
@@ -198,12 +247,17 @@ async function processProjectType(folderName) {
         const webpPath = path.join(OUT_DIR, webpRelPath);
         ensureDir(path.dirname(webpPath));
 
+        // ✅ 检测：如果对应的 webp 已存在，直接跳过
+        if (fs.existsSync(webpPath)) {
+            stats.skipped++;
+            continue;
+        }
+
         const isCover = fileName.toLowerCase().includes('cover');
         const isInGallery = relativePath.includes('gallery');
         const isHero = fileName.toLowerCase().includes('hero');
 
         if (isCover) {
-            console.log(`  📐 ${relativePath}: cover → 800px 宽`);
             tasks.push(
                 sharp(sourcePath)
                     .resize({ width: 800, height: null, withoutEnlargement: true, fit: 'inside' })
@@ -216,7 +270,6 @@ async function processProjectType(folderName) {
         }
 
         if (isHero) {
-            console.log(`  📐 ${relativePath}: hero → 2560px 宽`);
             tasks.push(
                 sharp(sourcePath)
                     .resize({ width: 2560, height: null, withoutEnlargement: true, fit: 'inside' })
@@ -240,13 +293,10 @@ async function processProjectType(folderName) {
                         let resizeOpts;
                         if (orientation === 'landscape') {
                             resizeOpts = { width: 2560, height: null, withoutEnlargement: true, fit: 'inside' };
-                            console.log(`  📐 ${relativePath}: 横板 → 2560px 宽`);
                         } else if (orientation === 'portrait') {
                             resizeOpts = { width: null, height: 2560, withoutEnlargement: true, fit: 'inside' };
-                            console.log(`  📐 ${relativePath}: 竖板 → 2560px 高`);
                         } else {
                             resizeOpts = { width: 2560, height: null, withoutEnlargement: true, fit: 'inside' };
-                            console.log(`  📐 ${relativePath}: 正方形 → 2560px 宽`);
                         }
 
                         return sharp(sourcePath)
@@ -260,7 +310,6 @@ async function processProjectType(folderName) {
             continue;
         }
 
-        console.log(`  📐 ${relativePath}: 保持原尺寸`);
         tasks.push(
             sharp(sourcePath)
                 .webp({ quality: QUALITY, effort: 6 })
@@ -276,32 +325,26 @@ async function processProjectType(folderName) {
 }
 
 // ============================================================
-// 主程序：顺序处理，全部 await 完再汇总
+// 主程序
 // ============================================================
-console.log('🚀 开始生成 WebP 图片...');
-console.log(`📁 源目录: ${SOURCES_DIR}`);
-console.log(`📁 输出目录: ${PORTFOLIO_DIR}`);
-console.log(`📁 Gallery 类型 (缩略图+灯箱): ${GALLERY_TYPES.join(', ')}`);
-console.log(`📁 Project 类型 (仅转换格式): ${PROJECT_TYPES.join(', ')}`);
-console.log('');
+(async () => {
+    console.log('🚀 开始处理图片...');
+    console.log(`💡 提示：已生成过的图片会自动跳过，只处理新增的图片`);
+    
+    // 1. 处理首页和关于页
+    await processStaticImages();
 
-const summary = { thumb: 0, lightbox: 0, projectGenerated: 0, txt: 0 };
+    // 2. 处理摄影和草图
+    const gallerySummary = [];
+    for (const folder of GALLERY_TYPES) {
+        gallerySummary.push(await processGalleryType(folder));
+    }
 
-for (const folder of GALLERY_TYPES) {
-    const s = await processGalleryType(folder);
-    summary.thumb += s.thumb;
-    summary.lightbox += s.lightbox;
-    summary.txt += s.txt;
-}
-for (const folder of PROJECT_TYPES) {
-    const s = await processProjectType(folder);
-    summary.projectGenerated += s.generated;
-    summary.txt += s.txt;
-}
+    // 3. 处理设计和艺术
+    const projectSummary = [];
+    for (const folder of PROJECT_TYPES) {
+        projectSummary.push(await processProjectType(folder));
+    }
 
-console.log('\n📊 ===== 全部完成 =====');
-console.log(`📐 WebP 质量: ${QUALITY}%`);
-console.log(`📐 缩略图尺寸: ${THUMB_WIDTH}px 宽`);
-console.log(`📐 灯箱图尺寸: 长边 ${LIGHTBOX_SIZE}px`);
-console.log(`📁 处理的文件夹: ${ALL_FOLDERS.join(', ')}`);
-console.log(`📊 合计: 缩略图 ${summary.thumb} 张, 灯箱图 ${summary.lightbox} 张, Project 转换 ${summary.projectGenerated} 张, 复制 txt ${summary.txt} 个`);
+    console.log('\n📊 ===== 全部完成 =====');
+})();

@@ -19,5 +19,9 @@ heroPoster: "/assets/images/portfolio/artwork/250524-picapica/hero-poster.webp" 
 heroImage: "/assets/images/portfolio/artwork/250524-picapica/hero-poster.webp"  # 作为视频加载失败时的备用
 gallery:
   - "/assets/images/portfolio/artwork/250524-picapica/gallery/01-picapica.webp"
+  - "/assets/images/portfolio/artwork/250524-picapica/gallery/02-picapica.webp"
+  - "/assets/images/portfolio/artwork/250524-picapica/gallery/03-picapica.webp"
+  - "/assets/images/portfolio/artwork/250524-picapica/gallery/04-picapica.webp"
+  - "/assets/images/portfolio/artwork/250524-picapica/gallery/05-picapica.webp"
  
 ---

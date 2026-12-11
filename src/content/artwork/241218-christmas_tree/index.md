@@ -11,7 +11,7 @@ description:
 
 tag:
   - "2024/12"
-  - "圣诞树"
+  - "圣诞树 Christmas Tree"
 coverImage: "/assets/images/portfolio/artwork/241218-christmas_tree/cover.webp"
 # 视频模式（二选一，有 heroVideo 则优先使用视频）
 heroVideo: "/assets/images/portfolio/artwork/241218-christmas_tree/hero.mp4"

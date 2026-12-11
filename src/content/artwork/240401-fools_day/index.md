@@ -19,5 +19,9 @@ heroPoster: "/assets/images/portfolio/artwork/240401-fools_day/hero-poster.webp"
 heroImage: "/assets/images/portfolio/artwork/240401-fools_day/hero-poster.webp"  # 作为视频加载失败时的备用
 gallery:
   - "/assets/images/portfolio/artwork/240401-fools_day/gallery/01-fools_day.webp"
+  - "/assets/images/portfolio/artwork/240401-fools_day/gallery/02-fools_day.webp"
+  - "/assets/images/portfolio/artwork/240401-fools_day/gallery/03-fools_day.webp"
+  - "/assets/images/portfolio/artwork/240401-fools_day/gallery/04-fools_day.webp"
+  - "/assets/images/portfolio/artwork/240401-fools_day/gallery/05-fools_day.webp"
 
 ---
